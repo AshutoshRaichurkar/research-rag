@@ -118,6 +118,7 @@ def run() -> GenerationReport:
             "embedding_model": settings.embedding_model,
             "chunk_size": settings.chunk_size,
             "chunk_overlap": settings.chunk_overlap,
+            "junk_filter": "on" if settings.junk_filter else "off",
             "k": K,
             "prompt_version": PROMPT_VERSION,
             "judge_version": JUDGE_VERSION,

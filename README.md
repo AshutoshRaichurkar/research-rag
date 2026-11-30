@@ -1,5 +1,7 @@
 # arXiv Paper Curator
 
+![CI](https://github.com/AshutoshRaichurkar/research-rag/actions/workflows/ci.yml/badge.svg?branch=develop)
+
 Ask questions about a collection of research papers and get answers that cite the exact paper and page.
 Built as a production-shaped RAG system: local LLM, Postgres/pgvector, an evaluation suite, and a FastAPI service.
 
@@ -7,13 +9,16 @@ Built as a production-shaped RAG system: local LLM, Postgres/pgvector, an evalua
 
 ## Results
 
-Retrieval and answer quality on a hand-labeled golden set (`evals/golden.jsonl`: 10 answerable questions so far). Faithfulness and latency are added on Day 7.
+Retrieval and answer quality on a hand-labeled golden set (`evals/golden.jsonl`: 10 answerable + 8 unanswerable/adversarial questions). Llama 3.1 8B, k=5, prompt v1, judge v2.
 
-| Config | Recall@5 | MRR | Faithfulness | Latency (p50) |
-| --- | --- | --- | --- | --- |
-| Baseline (vector only) | 0.50 | 0.39 | – | – |
-| Hybrid (vector + BM25) | – | – | – | – |
-| Hybrid + rerank | – | – | – | – |
+| Config | Recall@5 | MRR | Recall@10 | Abstention | False refusals | Faithfulness* | Relevance (1–5) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Baseline (vector only)** ✅ kept | **0.50** | **0.39** | 0.60 | 0.875 | 0.50 | 1.0* | 4.2 |
+| Junk filter (no refs/appendix/tables/title) | 0.40 | 0.32 | 0.80 | 1.0 | 0.50 | 1.0* | 4.6 |
+| Hybrid (vector + BM25) | – | – | – | – | – | – | – |
+| Hybrid + rerank | – | – | – | – | – | – | – |
+
+\* The LLM judge agreed with hand grades only 60% of the time and never flagged a hallucination, so faithfulness is not trustworthy yet. Each answerable question is worth 0.10.
 
 ## Architecture
 
@@ -76,7 +81,7 @@ parking-lot/          deferred ideas and ready-to-use extras (e.g. the CI workfl
 - [x] Day 2: ingestion and chunking
 - [x] Day 3: embeddings and vector store
 - [x] Day 4: baseline RAG with citations
-- [ ] Days 5–7: evaluation suite
+- [x] Days 5–7: evaluation suite
 - [ ] Days 8–9: hybrid search and reranking
 - [ ] Days 10–11: API, guardrails, tracing
-- [ ] Days 12–14: deploy, CI, demo
+- [ ] Days 12–14: deploy, demo (CI ✅ done early)

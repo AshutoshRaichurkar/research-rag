@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     chunk_size: int = 200  # all-MiniLM-L6-v2 reads at most 256 of its tokens
     chunk_overlap: int = 40
 
+    junk_filter: bool = False  # Day 7 experiment B: set JUNK_FILTER=true in .env
+
     papers_dir: Path = PAPERS_DIR
 
 
