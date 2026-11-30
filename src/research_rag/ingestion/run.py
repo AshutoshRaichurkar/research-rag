@@ -4,6 +4,7 @@ from pathlib import Path
 
 from research_rag.config import get_settings
 from research_rag.ingestion.chunker import chunk_pages
+from research_rag.ingestion.filters import cut_at_references, drop_table_chunks, strip_title_header
 from research_rag.ingestion.loader import load_pdf
 from research_rag.ingestion.models import Chunk
 from research_rag.paths import DATA_DIR
@@ -19,11 +20,16 @@ def ingest_all() -> list[Chunk]:
 
     for pdf_path in pdf_paths:
         pages = load_pdf(pdf_path)
+        if settings.junk_filter:
+            pages = cut_at_references(strip_title_header(pages))
         chunks = chunk_pages(pages, size=settings.chunk_size, overlap=settings.chunk_overlap)
+        if settings.junk_filter:
+            chunks = drop_table_chunks(chunks)
         print(f"{pdf_path.name}: {len(pages):>3} pages -> {len(chunks):>4} chunks")
         all_chunks.extend(chunks)
 
-    print(f"Total: {len(pdf_paths)} papers -> {len(all_chunks)} chunks")
+    status = "on" if settings.junk_filter else "off"
+    print(f"Total: {len(pdf_paths)} papers -> {len(all_chunks)} chunks (junk filter {status})")
     return all_chunks
 
 

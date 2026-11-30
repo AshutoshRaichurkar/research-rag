@@ -96,6 +96,7 @@ def run() -> RetrievalReport:
             "embedding_model": settings.embedding_model,
             "chunk_size": settings.chunk_size,
             "chunk_overlap": settings.chunk_overlap,
+            "junk_filter": "on" if settings.junk_filter else "off",
             "max_k": MAX_K,
             "search": "vector",
         },

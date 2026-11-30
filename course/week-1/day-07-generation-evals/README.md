@@ -95,3 +95,38 @@ The README table has baseline recall@5, MRR, faithfulness, relevance and abstent
 ## Week 1 checkpoint
 
 Commit, push, and reread your `LEARNINGS.md`. You now have the core of a portfolio project that most applicants don't: a RAG system with measurements.
+
+## As built (what we actually did)
+
+```
+golden (18) ─► rag.answer() ─► answered? ──no──► abstention (unanswerable) / false refusal (answerable)
+                                   │yes (answerable)
+                                   ├─► judge: claims ✅/❌ ─► Python: supported/total = faithfulness
+                                   └─► judge: 1–5 ─────────► relevance
+```
+
+| Plan | What we did | Why |
+| --- | --- | --- |
+| Judge prompt returns JSON | Ollama `format: "json"` + Pydantic shape check + 1 retry at temperature 0.3 | Ollama guarantees valid JSON, not the right shape; a temperature-0 retry repeats the same mistake |
+| Judge computes the score | Judge only says supported yes/no; **Python** computes the share | LLMs are bad at arithmetic |
+| Judge handles refusals | **Code** skips the judge for refusals | Judge v2 counted "I don't know" as a supported claim |
+| Relevance on every question | Only on answerable ones | A correct refusal would score relevance 1 and be punished |
+| Hand-grade 10 answers | Graded the 5 answered ones on 2 metrics → **60% agreement** | The judge gave 1.0 to a garbled (q009) and a partly invented (q010) answer |
+| Experiment: fixed vs section chunking | Experiment: **junk filter** on/off (`JUNK_FILTER`) | Day 6's failure analysis pointed at references, tables and title headers |
+| `run.py` for both evals | Not built; `make eval-retrieval` and `make eval-generation` instead | Kept simple |
+
+**Judge versions:** v1 took claims from the context (18 invented claims for "I don't know"); v2 puts the answer first in `<answer>` tags. Judge prompts are versioned like the RAG prompt, because changing the judge changes the scores.
+
+**A/B result (only the junk filter changed):**
+
+| | A: baseline | B: junk filter |
+| --- | --- | --- |
+| Chunks | 1,389 | 631 |
+| recall@5 / MRR | **0.50 / 0.39** | 0.40 / 0.32 |
+| recall@10 | 0.60 | **0.80** |
+| abstention | 0.875 | **1.0** |
+| false refusals | 0.50 | 0.50 |
+
+**Decision: keep A.** What the LLM reads (top 5) didn't improve; the junk was replaced by related-work chunks, and B drops all appendices (half the corpus), a cost the golden set can't measure (eval blind spot). The filter code stays, switched off. Re-ingesting changed every chunk ID, so B needed relabelling (same passages, found again by exact phrase); A's labels were restored with `git checkout`.
+
+**Caveats:** 10 answerable questions (1 question = 0.10); faithfulness from an 8B judge is not trustworthy.
