@@ -7,11 +7,11 @@ Built as a production-shaped RAG system: local LLM, Postgres/pgvector, an evalua
 
 ## Results
 
-Retrieval and answer quality on a hand-labeled golden set (filled in from Day 5 on).
+Retrieval and answer quality on a hand-labeled golden set (`evals/golden.jsonl`: 10 answerable questions so far). Faithfulness and latency are added on Day 7.
 
 | Config | Recall@5 | MRR | Faithfulness | Latency (p50) |
 | --- | --- | --- | --- | --- |
-| Baseline (vector only) | – | – | – | – |
+| Baseline (vector only) | 0.50 | 0.39 | – | – |
 | Hybrid (vector + BM25) | – | – | – | – |
 | Hybrid + rerank | – | – | – | – |
 
@@ -75,7 +75,7 @@ parking-lot/          deferred ideas and ready-to-use extras (e.g. the CI workfl
 - [x] Day 1: LLM and embedding fundamentals
 - [x] Day 2: ingestion and chunking
 - [x] Day 3: embeddings and vector store
-- [ ] Day 4: baseline RAG with citations
+- [x] Day 4: baseline RAG with citations
 - [ ] Days 5–7: evaluation suite
 - [ ] Days 8–9: hybrid search and reranking
 - [ ] Days 10–11: API, guardrails, tracing
