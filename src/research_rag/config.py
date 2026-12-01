@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     chunk_overlap: int = 40
 
     retrieval_mode: Literal["vector", "hybrid"] = "hybrid"  # Day 8 winner; RETRIEVAL_MODE in .env
+    rerank: bool = False  # Day 9: RERANK=true re-sorts the candidates with a cross-encoder
+    rerank_candidates: int = 20  # how many candidates the reranker reads
+    rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     junk_filter: bool = False  # Day 7 experiment B: set JUNK_FILTER=true in .env
 
     papers_dir: Path = PAPERS_DIR
