@@ -13,9 +13,9 @@ Retrieval and answer quality on a hand-labeled golden set (`evals/golden.jsonl`:
 
 | Config | Recall@5 | MRR | Recall@10 | Abstention | False refusals | Faithfulness* | Relevance (1–5) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Baseline (vector only)** ✅ kept | **0.50** | **0.39** | 0.60 | 0.875 | 0.50 | 1.0* | 4.2 |
+| Baseline (vector only) | **0.50** | **0.39** | 0.60 | 0.875 | 0.50 | 1.0* | 4.2 |
 | Junk filter (no refs/appendix/tables/title) | 0.40 | 0.32 | 0.80 | 1.0 | 0.50 | 1.0* | 4.6 |
-| Hybrid (vector + BM25) | – | – | – | – | – | – | – |
+| **Hybrid (vector + keyword, RRF)** ✅ kept | **0.70** | **0.45** | 0.80 | 1.0 | 0.30 | 1.0* | 4.7 |
 | Hybrid + rerank | – | – | – | – | – | – | – |
 
 \* The LLM judge agreed with hand grades only 60% of the time and never flagged a hallucination, so faithfulness is not trustworthy yet. Each answerable question is worth 0.10.

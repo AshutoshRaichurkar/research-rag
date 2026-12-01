@@ -11,6 +11,8 @@ When you pick one up, move it out of this list (and into a commit).
 | **Junk filter: smarter version** | Tried on Day 7 (`JUNK_FILTER=true`): recall@5 0.50 → 0.40, so it's **off**. Cutting at "References" also drops appendices, which the golden set can't measure | After Day 8–9 | Remove only the reference list (keep appendices), or drop chunks by a reference-likeness score; add appendix questions to the golden set first. |
 | **Stronger judge model** | Llama 3.1 8B as judge agreed with hand grades 60% of the time and gave 1.0 faithfulness to wrong answers | When faithfulness numbers matter (Day 13 demo) | Use a bigger model (e.g. Llama 70B or a hosted model) as judge; re-check agreement on the same hand-graded answers. |
 | **More golden questions (30+), incl. appendix questions** | 10 answerable questions: 1 question = 0.10, so small changes are noise | Before Day 8 comparisons | Add questions per paper, including some answered only in appendices. |
+| **Exact numbers in questions** | q007 ("65.2%") is still a miss with hybrid search, and Llama answered with a number from the wrong table | Day 9 (reranking) or later | Check whether reranking helps; consider keeping numbers as keywords and adding more number questions to the golden set. |
+| **Re-check q009 labels** | Keyword search ranked HyDE ::0007/::0008 high; they may answer q009 on their own but aren't labelled | Before the next comparison | Check with `find_chunks` and add only if they answer alone. |
 | **Remove footnotes from page text** | Footnotes bleed into body text | Only if evals show it hurts | Detect footnote lines at the bottom of a page. |
 
 ## CI: done (moved out of the parking lot)

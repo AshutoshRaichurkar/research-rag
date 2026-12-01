@@ -100,3 +100,33 @@ Postgres full-text ranking isn't exactly BM25, but it plays the same role. If yo
 ## Done when
 
 The README shows vector vs. hybrid numbers, and you can explain which question types improved and why.
+
+## As built (what we actually did)
+
+```
+question ─┬─► vector search (meaning)  top 20 ─┐
+          └─► keyword search (words)   top 20 ─┴─► RRF: Σ 1/(60 + rank) ─► top 5 ─► Llama
+```
+
+| Plan | What we did | Why |
+| --- | --- | --- |
+| `make reset` and re-ingest | `make migrate`: re-runs `init.sql` on the live database (every statement is `IF NOT EXISTS`) | Adds the column and index without wiping data; the generated column fills itself |
+| `websearch_to_tsquery` | `plainto_tsquery` with `&` swapped for `\|` (AND → OR), ranked by `ts_rank_cd` | AND needs every word of a long question in one chunk, so it found almost nothing |
+| `RETRIEVAL_MODE` in `rag.py` and the eval | `retrieval/retrieve.py` picks vector or hybrid; both evals record the mode in the config **and the file name** | Two runs can never overwrite each other again (that happened on Day 7) |
+
+**Results (same golden set, only `RETRIEVAL_MODE` changed):**
+
+| | Vector | Hybrid |
+| --- | --- | --- |
+| recall@5 | 0.50 | **0.70** |
+| recall@10 | 0.60 | **0.80** |
+| MRR | 0.39 | **0.45** |
+| abstention | 0.875 | **1.0** |
+| false refusals | 0.50 | **0.30** |
+| relevance | 4.2 | **4.7** |
+
+**Per question:** q004 RAGAS miss → #2, q009 HyDE miss → #5, q002 #3 → #1 (exact-term wins); q001 #1 → #2, q008 #2 → #5 (slightly lower, still found); q007 (65.2%) still a miss.
+
+**Decision: keep hybrid** (now the default). Every metric improved, and for the predicted reason. Caveats: +0.20 = 2 questions; q007 was "answered" with the wrong number (66.8), and the judge scored it 1.0.
+
+Postgres `ts_rank_cd` is not true BM25 (ParadeDB `pg_search` or OpenSearch would be), but it plays the same role.

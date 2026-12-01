@@ -8,7 +8,8 @@ from pydantic import BaseModel
 from research_rag.generation.citations import Citation, extract_citations
 from research_rag.generation.llm import generate
 from research_rag.generation.prompts import NO_ANSWER, PROMPT_VERSION, build_prompt
-from research_rag.retrieval.search import RetrievedChunk, search
+from research_rag.retrieval.retrieve import retrieve
+from research_rag.retrieval.search import RetrievedChunk
 
 
 class Answer(BaseModel):
@@ -27,7 +28,7 @@ def answer(question: str, k: int = 5) -> Answer:
     """Run the full RAG pipeline for one question."""
     start = time.perf_counter()
 
-    chunks = search(question, k=k)
+    chunks = retrieve(question, k=k)  # vector or hybrid, from RETRIEVAL_MODE
     prompt = build_prompt(question, chunks)
     text = generate(prompt)
     citations = extract_citations(text, chunks)
