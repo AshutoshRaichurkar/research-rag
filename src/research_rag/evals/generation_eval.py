@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from research_rag.config import get_settings
 from research_rag.evals.dataset import load_golden
 from research_rag.evals.judge import JUDGE_VERSION, judge_faithfulness, judge_relevance
-from research_rag.evals.retrieval_eval import RESULTS_DIR
+from research_rag.evals.retrieval_eval import RESULTS_DIR, results_path
 from research_rag.generation.prompts import PROMPT_VERSION
 from research_rag.rag import answer
 
@@ -118,6 +118,7 @@ def run() -> GenerationReport:
             "embedding_model": settings.embedding_model,
             "chunk_size": settings.chunk_size,
             "chunk_overlap": settings.chunk_overlap,
+            "retrieval_mode": settings.retrieval_mode,
             "junk_filter": "on" if settings.junk_filter else "off",
             "k": K,
             "prompt_version": PROMPT_VERSION,
@@ -135,7 +136,7 @@ def run() -> GenerationReport:
 
 def save(report: GenerationReport) -> str:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    path = RESULTS_DIR / f"{report.run_at[:10]}_generation.json"
+    path = results_path(report.run_at, f"generation_{report.config['retrieval_mode']}")
     path.write_text(report.model_dump_json(indent=2) + "\n")
     return str(path)
 

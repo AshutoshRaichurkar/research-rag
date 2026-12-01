@@ -1,5 +1,6 @@
 -- Runs once, the first time the database volume is created.
--- To re-run it: docker compose down -v && docker compose up -d
+-- Every statement is safe to re-run (IF NOT EXISTS), so `make migrate` applies new
+-- changes to an existing database without wiping it.
 
 CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -17,3 +18,14 @@ CREATE TABLE IF NOT EXISTS document_chunks (
 -- HNSW index: makes "find the nearest vectors" fast (built for cosine distance)
 CREATE INDEX IF NOT EXISTS document_chunks_embedding_hnsw
     ON document_chunks USING hnsw (embedding vector_cosine_ops);
+
+-- Day 8: keyword (full-text) search.
+-- text_search holds each chunk's words in a searchable form ("retrieval" -> "retriev",
+-- filler words like "the" dropped). Postgres fills it in automatically from text.
+ALTER TABLE document_chunks
+    ADD COLUMN IF NOT EXISTS text_search tsvector
+    GENERATED ALWAYS AS (to_tsvector('english', text)) STORED;
+
+-- GIN index: makes "which chunks contain these words?" fast (like a book's index)
+CREATE INDEX IF NOT EXISTS document_chunks_text_search_gin
+    ON document_chunks USING gin (text_search);

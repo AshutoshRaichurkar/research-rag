@@ -9,6 +9,9 @@ up:
 down:
 	docker compose down
 
+migrate:  ## apply init.sql to the running database (safe to re-run, keeps the data)
+	docker compose exec -T db psql -U rag -d research_rag < db/init.sql
+
 reset:  ## wipe the database and re-run init.sql
 	docker compose down -v && docker compose up -d
 

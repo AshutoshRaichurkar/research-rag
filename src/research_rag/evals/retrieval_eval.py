@@ -8,7 +8,7 @@ from research_rag.config import get_settings
 from research_rag.evals.dataset import load_golden
 from research_rag.evals.metrics import recall_at_k, reciprocal_rank
 from research_rag.paths import EVALS_DIR
-from research_rag.retrieval.search import search
+from research_rag.retrieval.retrieve import retrieve
 
 RESULTS_DIR = EVALS_DIR / "results"
 K_VALUES = [1, 3, 5, 10]
@@ -43,7 +43,7 @@ def find_first_position(retrieved: list[str], relevant: list[str]) -> int | None
 
 
 def score_question(item) -> QuestionResult:
-    results = search(item.question, k=MAX_K)
+    results = retrieve(item.question, k=MAX_K)
     retrieved = []
     for result in results:
         retrieved.append(result.id)
@@ -98,7 +98,7 @@ def run() -> RetrievalReport:
             "chunk_overlap": settings.chunk_overlap,
             "junk_filter": "on" if settings.junk_filter else "off",
             "max_k": MAX_K,
-            "search": "vector",
+            "search": settings.retrieval_mode,
         },
         question_count=len(question_results),
         recall=recall,
@@ -107,9 +107,15 @@ def run() -> RetrievalReport:
     )
 
 
+def results_path(run_at: str, kind: str):
+    """evals/results/2026-12-01_1405_retrieval.json: date + time, so runs never overwrite."""
+    stamp = run_at[:16].replace("T", "_").replace(":", "")
+    return RESULTS_DIR / f"{stamp}_{kind}.json"
+
+
 def save(report: RetrievalReport) -> str:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    path = RESULTS_DIR / f"{report.run_at[:10]}_retrieval.json"
+    path = results_path(report.run_at, f"retrieval_{report.config['search']}")
     path.write_text(report.model_dump_json(indent=2) + "\n")
     return str(path)
 

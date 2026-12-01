@@ -19,7 +19,7 @@ def test_answer_with_citation(monkeypatch):
     def fake_generate(prompt):
         return "No, it adds no latency [1]."
 
-    monkeypatch.setattr(rag, "search", fake_search)
+    monkeypatch.setattr(rag, "retrieve", fake_search)
     monkeypatch.setattr(rag, "generate", fake_generate)
 
     result = rag.answer("Does LoRA add latency?")
@@ -31,7 +31,7 @@ def test_answer_detects_i_dont_know(monkeypatch):
     def fake_generate(prompt):
         return NO_ANSWER
 
-    monkeypatch.setattr(rag, "search", fake_search)
+    monkeypatch.setattr(rag, "retrieve", fake_search)
     monkeypatch.setattr(rag, "generate", fake_generate)
 
     result = rag.answer("Banana bread?")

@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -22,6 +23,7 @@ class Settings(BaseSettings):
     chunk_size: int = 200  # all-MiniLM-L6-v2 reads at most 256 of its tokens
     chunk_overlap: int = 40
 
+    retrieval_mode: Literal["vector", "hybrid"] = "hybrid"  # Day 8 winner; RETRIEVAL_MODE in .env
     junk_filter: bool = False  # Day 7 experiment B: set JUNK_FILTER=true in .env
 
     papers_dir: Path = PAPERS_DIR
