@@ -30,7 +30,6 @@ class Settings(BaseSettings):
     junk_filter: bool = False  # Day 7 experiment B: set JUNK_FILTER=true in .env
 
     papers_dir: Path = PAPERS_DIR
-    
 
 
 @lru_cache
