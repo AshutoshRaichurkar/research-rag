@@ -29,3 +29,11 @@ ALTER TABLE document_chunks
 -- GIN index: makes "which chunks contain these words?" fast (like a book's index)
 CREATE INDEX IF NOT EXISTS document_chunks_text_search_gin
     ON document_chunks USING gin (text_search);
+
+
+-- Day 9: one row per paper (title, year), joined to document_chunks by source.
+CREATE TABLE IF NOT EXISTS papers (
+    source  TEXT PRIMARY KEY,   -- the file name, e.g. "2106.09685.pdf"; one row per paper
+    title   TEXT NOT NULL,
+    year    INT  NOT NULL       -- arXiv submission year
+);

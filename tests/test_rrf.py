@@ -26,10 +26,10 @@ def make_chunk(chunk_id: str) -> RetrievedChunk:
 
 
 def test_hybrid_merges_both_searches(monkeypatch):
-    def fake_vector(question, k):
+    def fake_vector(question, k, min_year=None):
         return [make_chunk("A"), make_chunk("C"), make_chunk("B")]
 
-    def fake_keyword(question, k):
+    def fake_keyword(question, k, min_year=None):
         return [make_chunk("B"), make_chunk("D")]
 
     monkeypatch.setattr(hybrid, "search", fake_vector)

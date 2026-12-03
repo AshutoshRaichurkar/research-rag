@@ -74,7 +74,7 @@ def test_retrieve_fetches_more_candidates_when_rerank_is_on(
     monkeypatch.setenv("RERANK_CANDIDATES", "20")
     asked_for = []
 
-    def fake_hybrid(question, k):
+    def fake_hybrid(question, k, min_year=None):
         asked_for.append(k)
         return CHUNKS
 
