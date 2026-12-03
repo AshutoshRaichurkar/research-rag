@@ -24,11 +24,11 @@ class Answer(BaseModel):
     latency_ms: int
 
 
-def answer(question: str, k: int = 5) -> Answer:
+def answer(question: str, k: int = 5, min_year: int | None = None) -> Answer:
     """Run the full RAG pipeline for one question."""
     start = time.perf_counter()
 
-    chunks = retrieve(question, k=k)  # vector or hybrid, from RETRIEVAL_MODE
+    chunks = retrieve(question, k=k, min_year=min_year)  # vector or hybrid, from RETRIEVAL_MODE
     prompt = build_prompt(question, chunks)
     text = generate(prompt)
     citations = extract_citations(text, chunks)
@@ -51,9 +51,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Ask the papers a question.")
     parser.add_argument("question", help="the question to answer")
     parser.add_argument("-k", type=int, default=5, help="how many chunks to retrieve")
+    parser.add_argument("--min-year", type=int, help="only search papers from this year onwards")
     args = parser.parse_args()
 
-    result = answer(args.question, k=args.k)
+    result = answer(args.question, k=args.k, min_year=args.min_year)
 
     print(result.text)
     print()

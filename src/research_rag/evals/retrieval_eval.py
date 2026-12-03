@@ -99,6 +99,7 @@ def run() -> RetrievalReport:
             "junk_filter": "on" if settings.junk_filter else "off",
             "max_k": MAX_K,
             "search": settings.retrieval_mode,
+            "rerank": "on" if settings.rerank else "off",
         },
         question_count=len(question_results),
         recall=recall,
@@ -115,7 +116,10 @@ def results_path(run_at: str, kind: str):
 
 def save(report: RetrievalReport) -> str:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    path = results_path(report.run_at, f"retrieval_{report.config['search']}")
+    label = report.config["search"]
+    if report.config.get("rerank") == "on":
+        label += "_rerank"
+    path = results_path(report.run_at, f"retrieval_{label}")
     path.write_text(report.model_dump_json(indent=2) + "\n")
     return str(path)
 

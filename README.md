@@ -9,14 +9,14 @@ Built as a production-shaped RAG system: local LLM, Postgres/pgvector, an evalua
 
 ## Results
 
-Retrieval and answer quality on a hand-labeled golden set (`evals/golden.jsonl`: 10 answerable + 8 unanswerable/adversarial questions). Llama 3.1 8B, k=5, prompt v1, judge v2.
+Retrieval and answer quality on a hand-labeled golden set (`evals/golden.jsonl`: 10 answerable + 8 unanswerable/adversarial questions). Llama 3.1 8B, k=5, prompt v1, judge v2. Median answer time: 3.0 s (vector), 2.9 s (hybrid), 3.1 s (hybrid + rerank).
 
 | Config | Recall@5 | MRR | Recall@10 | Abstention | False refusals | Faithfulness* | Relevance (1–5) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Baseline (vector only) | **0.50** | **0.39** | 0.60 | 0.875 | 0.50 | 1.0* | 4.2 |
 | Junk filter (no refs/appendix/tables/title) | 0.40 | 0.32 | 0.80 | 1.0 | 0.50 | 1.0* | 4.6 |
-| **Hybrid (vector + keyword, RRF)** ✅ kept | **0.70** | **0.45** | 0.80 | 1.0 | 0.30 | 1.0* | 4.7 |
-| Hybrid + rerank | – | – | – | – | – | – | – |
+| Hybrid (vector + keyword, RRF) | **0.70** | **0.45** | 0.80 | 1.0 | 0.30 | 1.0* | 4.7 |
+| **Hybrid + rerank (cross-encoder, top 20 → 5)** ✅ kept | **0.90** | **0.78** | 0.90 | 1.0 | **0.10** | 1.0* | 4.6 |
 
 \* The LLM judge agreed with hand grades only 60% of the time and never flagged a hallucination, so faithfulness is not trustworthy yet. Each answerable question is worth 0.10.
 
@@ -82,6 +82,6 @@ parking-lot/          deferred ideas and ready-to-use extras (e.g. the CI workfl
 - [x] Day 3: embeddings and vector store
 - [x] Day 4: baseline RAG with citations
 - [x] Days 5–7: evaluation suite
-- [ ] Days 8–9: hybrid search and reranking
+- [x] Days 8–9: hybrid search and reranking
 - [ ] Days 10–11: API, guardrails, tracing
 - [ ] Days 12–14: deploy, demo (CI ✅ done early)

@@ -99,3 +99,36 @@ The timings are rough CPU estimates. Measure your own.
 ## Done when
 
 The README table shows all three configs with quality and latency, and you've chosen a default with a one-sentence justification.
+
+## As built (what we actually did)
+
+```
+question ─► hybrid search: top 20 (fast screen) ─► cross-encoder reads 20 (question, chunk) pairs ─► best 5 ─► Llama
+              ▲
+   optional: WHERE source IN (SELECT source FROM papers WHERE year >= min_year)
+```
+
+| Plan | What we did | Why |
+| --- | --- | --- |
+| Load the CrossEncoder at import | `get_reranker()` with `@lru_cache` (lazy) | Nothing downloads or loads unless `RERANK=true`; tests and CI stay fast |
+| `title`, `year`, `authors` columns on `document_chunks` | A separate `papers` table (source PK, title, year) from `data/papers.csv`, joined by `source` | Like a dimension table: 12 rows instead of copying metadata onto 1,389 chunks; no re-embedding |
+| `filters={"year_gte": 2024}` | `min_year` parameter through `rag → retrieve → hybrid → search + keyword_search`, plus `--min-year` | One clear filter; always a SQL parameter (no injection) |
+| Latency per stage in every Answer | Measured overall p50 per config; stage timing cell in the notebook | Kept simple |
+
+**Results (only `RERANK` changed, hybrid search in both):**
+
+| | Hybrid | Hybrid + rerank |
+| --- | --- | --- |
+| recall@1 | 0.30 | **0.70** |
+| recall@5 | 0.70 | **0.90** |
+| MRR | 0.45 | **0.78** |
+| abstention | 1.0 | 1.0 |
+| false refusals | 0.30 | **0.10** |
+| relevance | 4.7 | 4.6 |
+| p50 latency | 2.9 s | 3.1 s |
+
+**Per question:** q001 #2→#1, q004 #2→#1, q005 miss→#3, q008 #5→#1, q009 #5→#2, q010 #8→#1; q007 (65.2%) still a miss.
+
+**Decision: keep hybrid + rerank**: every retrieval metric improved a lot, for about 0.2 s per answer. Caveats: 10 answerable questions; q007 still answered with a number from the wrong table; relevance dipped slightly only because more partial answers got through instead of refusals.
+
+**Filter check:** `make ask Q="What is HyDE?"` answers; with `--min-year 2023` it says "I don't know" (HyDE is a 2022 paper).

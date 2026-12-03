@@ -22,13 +22,15 @@ def rrf_merge(ranked_lists: list[list[str]], k_const: int = RRF_K) -> list[str]:
     return sorted(scores, key=scores.get, reverse=True)
 
 
-def hybrid_search(question: str, k: int = 5, candidates: int = CANDIDATES) -> list[RetrievedChunk]:
+def hybrid_search(
+    question: str, k: int = 5, candidates: int = CANDIDATES, min_year: int | None = None
+) -> list[RetrievedChunk]:
     """Vector search + keyword search, merged with RRF. Returns the top k chunks.
 
     `similarity` holds the RRF score here (about 0.01-0.04), a third scale again.
     """
-    vector_results = search(question, k=candidates)
-    keyword_results = keyword_search(question, k=candidates)
+    vector_results = search(question, k=candidates, min_year=min_year)
+    keyword_results = keyword_search(question, k=candidates, min_year=min_year)
 
     chunks_by_id = {}
     vector_ids = []

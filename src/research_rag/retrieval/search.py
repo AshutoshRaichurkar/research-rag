@@ -16,21 +16,31 @@ class RetrievedChunk(BaseModel):
     similarity: float  # 1 = same meaning, 0 = unrelated
 
 
-SEARCH_SQL = """
+# Optional filter: only papers from min_year onwards. When min_year is None, it matches everything.
+# The value is always passed as a parameter, never pasted into the SQL string (no SQL injection).
+YEAR_FILTER = (
+    "(%(min_year)s::int IS NULL"
+    " OR source IN (SELECT source FROM papers WHERE year >= %(min_year)s))"
+)
+
+
+SEARCH_SQL = f"""
 SELECT id, source, page_number, text,
        1 - (embedding <=> %(question)s) AS similarity
 FROM document_chunks
+WHERE {YEAR_FILTER}
 ORDER BY embedding <=> %(question)s
 LIMIT %(k)s
 """
 
 
-def search(question: str, k: int = 5) -> list[RetrievedChunk]:
+def search(question: str, k: int = 5, min_year: int | None = None) -> list[RetrievedChunk]:
     """Embed the question and return the k chunks closest in meaning, best first."""
     question_vector = embed_texts([question])[0]
 
     with connect() as conn:
-        rows = conn.execute(SEARCH_SQL, {"question": question_vector, "k": k}).fetchall()
+        params = {"question": question_vector, "k": k, "min_year": min_year}
+        rows = conn.execute(SEARCH_SQL, params).fetchall()
 
     results = []
     for chunk_id, source, page_number, text, similarity in rows:

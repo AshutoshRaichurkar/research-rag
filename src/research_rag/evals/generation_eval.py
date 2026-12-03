@@ -119,6 +119,7 @@ def run() -> GenerationReport:
             "chunk_size": settings.chunk_size,
             "chunk_overlap": settings.chunk_overlap,
             "retrieval_mode": settings.retrieval_mode,
+            "rerank": "on" if settings.rerank else "off",
             "junk_filter": "on" if settings.junk_filter else "off",
             "k": K,
             "prompt_version": PROMPT_VERSION,
@@ -136,7 +137,10 @@ def run() -> GenerationReport:
 
 def save(report: GenerationReport) -> str:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    path = results_path(report.run_at, f"generation_{report.config['retrieval_mode']}")
+    label = report.config["retrieval_mode"]
+    if report.config.get("rerank") == "on":
+        label += "_rerank"
+    path = results_path(report.run_at, f"generation_{label}")
     path.write_text(report.model_dump_json(indent=2) + "\n")
     return str(path)
 

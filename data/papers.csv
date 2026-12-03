@@ -1,0 +1,13 @@
+source,title,year
+1706.03762.pdf,Attention Is All You Need,2017
+1908.10084.pdf,Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks,2019
+2004.04906.pdf,Dense Passage Retrieval for Open-Domain Question Answering,2020
+2005.11401.pdf,Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,2020
+2106.09685.pdf,LoRA: Low-Rank Adaptation of Large Language Models,2021
+2201.11903.pdf,Chain-of-Thought Prompting Elicits Reasoning in Large Language Models,2022
+2210.03629.pdf,ReAct: Synergizing Reasoning and Acting in Language Models,2022
+2212.10496.pdf,Precise Zero-Shot Dense Retrieval without Relevance Labels (HyDE),2022
+2305.14314.pdf,QLoRA: Efficient Finetuning of Quantized LLMs,2023
+2307.03172.pdf,Lost in the Middle: How Language Models Use Long Contexts,2023
+2309.15217.pdf,RAGAS: Automated Evaluation of Retrieval Augmented Generation,2023
+2310.11511.pdf,"Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",2023

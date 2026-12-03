@@ -43,3 +43,6 @@ eval-retrieval:
 
 eval-generation:
 	.venv/bin/python -m research_rag.evals.generation_eval
+
+load-papers:  ## load paper titles and years from data/papers.csv
+	.venv/bin/python -m research_rag.ingestion.papers

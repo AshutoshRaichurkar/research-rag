@@ -11,7 +11,7 @@ FAKE_CHUNK = RetrievedChunk(
 )
 
 
-def fake_search(question, k):
+def fake_search(question, k, min_year=None):
     return [FAKE_CHUNK]
 
 
