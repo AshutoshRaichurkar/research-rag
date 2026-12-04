@@ -103,3 +103,26 @@ flowchart LR
 ## Done when
 
 `make up` starts the database and API, `/docs` shows every endpoint, and streaming works with `curl -N`.
+
+## As built (what we actually did)
+
+```
+client ─► FastAPI (AskRequest checks the input, else 422)
+            ├─ GET  /health      → Postgres? Ollama? → 200 / 503
+            ├─ POST /ask         → rag.answer() → AskResponse (503 if the LLM or DB is down)
+            └─ POST /ask/stream  → retrieve → SSE: sources → token… → done (error event if the LLM fails mid-stream)
+lifespan: load MiniLM + reranker once at startup
+```
+
+| Plan | What we did | Why |
+| --- | --- | --- |
+| `AskResponse(answer, citations, latency_ms, prompt_version)` | Also `question` and `answered`; kept separate from the internal `Answer` | A public contract can stay stable while internals change |
+| `filters` in `AskRequest` | `min_year` (the Day 9 filter) | The only filter we have |
+| `sse-starlette` | FastAPI's built-in `StreamingResponse` + a 4-line `sse()` helper | No new dependency |
+| `POST /ingest` | Not built | Ingestion stays a `make` command for now |
+| `python:3.12-slim` | `python:3.14-slim` + CPU-only torch, `pip install -e .` | Same Python as `.venv` and CI; small image; `paths.py` keeps working |
+| `api` started by `make up` | A compose **profile**: `make up-api` (or `make api` locally) | Both use port 8000; developing with `--reload` is faster than rebuilding |
+
+**Errors:** a bug is a 500; a dependency being down is a 503 (`/health` shows which). Once a stream has started, the 200 has been sent, so a failing LLM becomes an `error` event.
+
+**Debugging lessons:** "Address already in use" → `lsof -ti :8000 | xargs kill`; Docker Desktop must be running (`open -a Docker`); the client only sees "Internal Server Error", so read the server log, or call the app through `TestClient` to see the traceback.

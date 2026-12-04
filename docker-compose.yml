@@ -19,5 +19,21 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    build: .
+    container_name: research-rag-api
+    profiles: ["api"]  # only starts with: docker compose --profile api up
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://rag:rag@db:5432/research_rag
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+    volumes:
+      - hf-cache:/root/.cache/huggingface  # keep downloaded models between restarts
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  hf-cache:

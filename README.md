@@ -46,12 +46,30 @@ Prerequisites: Python 3.11+, Docker Desktop (running), [Ollama](https://ollama.c
 ```bash
 cp .env.example .env
 ollama pull llama3.1:8b
-make install   # creates .venv and installs dependencies
-make up        # starts Postgres + pgvector
-make test
+make install       # creates .venv and installs dependencies
+make up            # starts Postgres + pgvector
+make migrate       # applies db/init.sql (safe to re-run)
+make ingest        # PDFs in data/papers/ -> chunks (PDFs are git-ignored)
+make load          # embeds the chunks into Postgres
+make load-papers   # paper titles and years from data/papers.csv
+make check         # lint + tests
 ```
 
-Put PDFs in `data/papers/` (they are git-ignored).
+Ask a question:
+
+```bash
+make ask Q="What is HyDE?"
+make api                       # API on http://localhost:8000 (docs at /docs)
+make up-api                    # or: run the API in Docker too
+curl -X POST localhost:8000/ask -H 'content-type: application/json' -d '{"question": "What is HyDE?"}'
+curl -N -X POST localhost:8000/ask/stream -H 'content-type: application/json' -d '{"question": "What is HyDE?"}'
+```
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /health` | 200 if Postgres and Ollama are reachable, otherwise 503 |
+| `POST /ask` | full answer with citations (JSON) |
+| `POST /ask/stream` | the same, streamed as server-sent events: `sources`, `token`…, `done` |
 
 ## Project layout
 
@@ -83,5 +101,5 @@ parking-lot/          deferred ideas and ready-to-use extras (e.g. the CI workfl
 - [x] Day 4: baseline RAG with citations
 - [x] Days 5–7: evaluation suite
 - [x] Days 8–9: hybrid search and reranking
-- [ ] Days 10–11: API, guardrails, tracing
+- [ ] Days 10–11: API ✅, guardrails, tracing
 - [ ] Days 12–14: deploy, demo (CI ✅ done early)

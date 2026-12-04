@@ -1,6 +1,8 @@
 """Call the local LLM (Llama 3.1 via Ollama) and return its answer."""
 
+import json
 import time
+from collections.abc import Iterator
 
 import httpx
 
@@ -38,3 +40,28 @@ def generate(
             if attempt == retries:
                 raise LLMError(f"Ollama failed after {retries + 1} attempts: {error}") from error
             time.sleep(1)  # wait a moment, then try again
+
+
+def generate_stream(prompt: str, temperature: float = 0) -> Iterator[str]:
+    """Like generate(), but yields the answer piece by piece as Llama writes it."""
+    settings = get_settings()
+    url = f"{settings.ollama_base_url}/api/generate"
+    body = {
+        "model": settings.llm_model,
+        "prompt": prompt,
+        "stream": True,  # Ollama sends one small JSON line per piece of text
+        "options": {"temperature": temperature, "num_ctx": CONTEXT_WINDOW},
+    }
+    try:
+        with httpx.stream("POST", url, json=body, timeout=120) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if not line:
+                    continue
+                data = json.loads(line)  # e.g. {"response": " is", "done": false}
+                if data.get("response"):
+                    yield data["response"]
+                if data.get("done"):
+                    break
+    except (httpx.TransportError, httpx.HTTPStatusError) as error:
+        raise LLMError(f"Ollama streaming failed: {error}") from error
