@@ -1,19 +1,25 @@
 """The web API: a FastAPI app around the RAG pipeline."""
 
+import json
+import time
+from collections.abc import Iterator
 from contextlib import asynccontextmanager
 
 import httpx
 import psycopg
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from research_rag.api.schemas import AskRequest, AskResponse
 from research_rag.config import get_settings
 from research_rag.embeddings.embedder import get_model
 from research_rag.embeddings.store import connect
-from research_rag.generation.llm import LLMError
+from research_rag.generation.citations import extract_citations
+from research_rag.generation.llm import LLMError, generate_stream
+from research_rag.generation.prompts import NO_ANSWER, PROMPT_VERSION, build_prompt
 from research_rag.rag import answer
 from research_rag.retrieval.rerank import get_reranker
+from research_rag.retrieval.retrieve import retrieve
 
 
 @asynccontextmanager
@@ -76,3 +82,50 @@ def ask(request: AskRequest) -> AskResponse:
         prompt_version=result.prompt_version,
         latency_ms=result.latency_ms,
     )
+
+
+def sse(event: str, data: dict) -> str:
+    """Format one Server-Sent Event: an 'event:' line, a 'data:' line, then a blank line."""
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+@app.post("/ask/stream")
+def ask_stream(request: AskRequest) -> StreamingResponse:
+    """Like /ask, but streams the answer: a 'sources' event, many 'token' events, then 'done'."""
+    start = time.perf_counter()
+    try:
+        chunks = retrieve(request.question, k=request.top_k, min_year=request.min_year)
+    except psycopg.OperationalError as error:
+        raise HTTPException(status_code=503, detail="The database is unavailable") from error
+    prompt = build_prompt(request.question, chunks)
+
+    def events() -> Iterator[str]:
+        sources = []
+        for number, chunk in enumerate(chunks, start=1):
+            sources.append({"number": number, "source": chunk.source, "page": chunk.page_number})
+        yield sse("sources", {"sources": sources})
+
+        pieces = []
+        try:
+            for piece in generate_stream(prompt):
+                pieces.append(piece)
+                yield sse("token", {"text": piece})
+        except LLMError as error:
+            yield sse("error", {"detail": str(error)})
+            return
+
+        text = "".join(pieces)
+        citations = []
+        for citation in extract_citations(text, chunks):
+            citations.append(citation.model_dump())
+        yield sse(
+            "done",
+            {
+                "answered": NO_ANSWER.lower() not in text.lower(),
+                "citations": citations,
+                "prompt_version": PROMPT_VERSION,
+                "latency_ms": int((time.perf_counter() - start) * 1000),
+            },
+        )
+
+    return StreamingResponse(events(), media_type="text/event-stream")

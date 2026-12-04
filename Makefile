@@ -49,3 +49,9 @@ load-papers:  ## load paper titles and years from data/papers.csv
 
 api:  ## run the API locally on http://localhost:8000 (reloads on code changes)
 	.venv/bin/uvicorn research_rag.api.main:app --reload --port 8000
+
+up-api:  ## build and start the API container too (stop `make api` first: same port)
+	docker compose --profile api up -d --build
+
+logs-api:  ## follow the API container's logs
+	docker compose logs -f api
