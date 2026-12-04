@@ -46,3 +46,6 @@ eval-generation:
 
 load-papers:  ## load paper titles and years from data/papers.csv
 	.venv/bin/python -m research_rag.ingestion.papers
+
+api:  ## run the API locally on http://localhost:8000 (reloads on code changes)
+	.venv/bin/uvicorn research_rag.api.main:app --reload --port 8000
