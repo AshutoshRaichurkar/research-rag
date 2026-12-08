@@ -5,11 +5,20 @@ import time
 
 from pydantic import BaseModel
 
+from research_rag.config import get_settings
 from research_rag.generation.citations import Citation, extract_citations
+from research_rag.generation.guardrails import (
+    check_input,
+    is_answerable,
+    redact_pii,
+    remove_fake_citations,
+)
 from research_rag.generation.llm import generate
 from research_rag.generation.prompts import NO_ANSWER, PROMPT_VERSION, build_prompt
 from research_rag.retrieval.retrieve import retrieve
 from research_rag.retrieval.search import RetrievedChunk
+
+BLOCKED_ANSWER = "I can only answer questions about the research papers."
 
 
 class Answer(BaseModel):
@@ -22,15 +31,44 @@ class Answer(BaseModel):
     answered: bool  # False when the model said it doesn't know
     prompt_version: str
     latency_ms: int
+    blocked_reason: str | None = None  # set when a guardrail stopped the question
 
 
 def answer(question: str, k: int = 5, min_year: int | None = None) -> Answer:
     """Run the full RAG pipeline for one question."""
     start = time.perf_counter()
+    check = check_input(question)
+    if not check.allowed:
+        # Stop here: no search, no Llama. Fast, free, and nothing can be made up.
+        return Answer(
+            question=question,
+            text=BLOCKED_ANSWER,
+            citations=[],
+            chunks=[],
+            answered=False,
+            prompt_version=PROMPT_VERSION,
+            latency_ms=int((time.perf_counter() - start) * 1000),
+            blocked_reason=check.reason,
+        )
 
     chunks = retrieve(question, k=k, min_year=min_year)  # vector or hybrid, from RETRIEVAL_MODE
+    settings = get_settings()
+    if settings.rerank and not is_answerable(chunks, settings.min_relevance):
+        # The papers don't cover this: say so without asking Llama.
+        return Answer(
+            question=question,
+            text=NO_ANSWER,
+            citations=[],
+            chunks=chunks,
+            answered=False,
+            prompt_version=PROMPT_VERSION,
+            latency_ms=int((time.perf_counter() - start) * 1000),
+            blocked_reason="no relevant chunks",
+        )
     prompt = build_prompt(question, chunks)
     text = generate(prompt)
+    text = remove_fake_citations(text, len(chunks))
+    text = redact_pii(text)
     citations = extract_citations(text, chunks)
     answered = NO_ANSWER.lower() not in text.lower()
 
