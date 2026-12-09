@@ -13,6 +13,7 @@ venv/
 
 # Data (keep the folder, not the PDFs)
 data/papers/*
+data/traces/
 !data/papers/.gitkeep
 data/processed/
 

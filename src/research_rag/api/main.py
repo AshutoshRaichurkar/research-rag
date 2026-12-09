@@ -15,9 +15,10 @@ from research_rag.config import get_settings
 from research_rag.embeddings.embedder import get_model
 from research_rag.embeddings.store import connect
 from research_rag.generation.citations import extract_citations
+from research_rag.generation.guardrails import check_input, is_answerable
 from research_rag.generation.llm import LLMError, generate_stream
 from research_rag.generation.prompts import NO_ANSWER, PROMPT_VERSION, build_prompt
-from research_rag.rag import answer
+from research_rag.rag import BLOCKED_ANSWER, answer
 from research_rag.retrieval.rerank import get_reranker
 from research_rag.retrieval.retrieve import retrieve
 
@@ -92,11 +93,21 @@ def sse(event: str, data: dict) -> str:
 @app.post("/ask/stream")
 def ask_stream(request: AskRequest) -> StreamingResponse:
     """Like /ask, but streams the answer: a 'sources' event, many 'token' events, then 'done'."""
+    check = check_input(request.question)
+    if not check.allowed:
+        raise HTTPException(status_code=400, detail=f"{BLOCKED_ANSWER} ({check.reason})")
     start = time.perf_counter()
     try:
         chunks = retrieve(request.question, k=request.top_k, min_year=request.min_year)
     except psycopg.OperationalError as error:
         raise HTTPException(status_code=503, detail="The database is unavailable") from error
+    settings = get_settings()
+    if settings.rerank and not is_answerable(chunks, settings.min_relevance):
+
+        def no_answer() -> Iterator[str]:
+            yield sse("done", {"answered": False, "citations": [], "reason": "no relevant chunks"})
+
+        return StreamingResponse(no_answer(), media_type="text/event-stream")
     prompt = build_prompt(request.question, chunks)
 
     def events() -> Iterator[str]:

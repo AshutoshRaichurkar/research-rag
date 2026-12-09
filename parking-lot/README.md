@@ -13,6 +13,8 @@ When you pick one up, move it out of this list (and into a commit).
 | **More golden questions (30+), incl. appendix questions** | 10 answerable questions: 1 question = 0.10, so small changes are noise | Before Day 8 comparisons | Add questions per paper, including some answered only in appendices. |
 | **Exact numbers in questions** | q007 ("65.2%") is still a miss with hybrid search, and Llama answered with a number from the wrong table | Day 9 (reranking) or later | Check whether reranking helps; consider keeping numbers as keywords and adding more number questions to the golden set. |
 | **Re-check q009 labels** | Keyword search ranked HyDE ::0007/::0008 high; they may answer q009 on their own but aren't labelled | Before the next comparison | Check with `find_chunks` and add only if they answer alone. |
+| **Langfuse (tracing UI)** | Day 11 traces go to a local JSONL file | When a dashboard helps (Day 14 demo) | Sign up, add keys to `.env`, send each `Trace` step as a Langfuse span. |
+| **Guard streamed output** | PII masking and citation cleaning only run on `/ask`; `/ask/stream` sends words as they're written | Before real users | Hold back a few tokens at a time and clean them, or clean the `done` event and let the client replace the text. |
 | **Remove footnotes from page text** | Footnotes bleed into body text | Only if evals show it hurts | Detect footnote lines at the bottom of a page. |
 
 ## CI: done (moved out of the parking lot)
