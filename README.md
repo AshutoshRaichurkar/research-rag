@@ -16,7 +16,9 @@ Retrieval and answer quality on a hand-labeled golden set (`evals/golden.jsonl`:
 | Baseline (vector only) | **0.50** | **0.39** | 0.60 | 0.875 | 0.50 | 1.0* | 4.2 |
 | Junk filter (no refs/appendix/tables/title) | 0.40 | 0.32 | 0.80 | 1.0 | 0.50 | 1.0* | 4.6 |
 | Hybrid (vector + keyword, RRF) | **0.70** | **0.45** | 0.80 | 1.0 | 0.30 | 1.0* | 4.7 |
-| **Hybrid + rerank (cross-encoder, top 20 → 5)** ✅ kept | **0.90** | **0.78** | 0.90 | 1.0 | **0.10** | 1.0* | 4.6 |
+| **Hybrid + rerank (cross-encoder, top 20 → 5)** ✅ kept (+ Day 11 guardrails, prompt v2: same scores) | **0.90** | **0.78** | 0.90 | 1.0 | **0.10** | 1.0* | 4.6 |
+
+Day 11 guardrails don't change these scores, but refusals now skip the LLM: attacks are blocked in 0 ms and unanswerable questions answered "I don't know" in ~60–200 ms (was ~2.5–3 s).
 
 \* The LLM judge agreed with hand grades only 60% of the time and never flagged a hallucination, so faithfulness is not trustworthy yet. Each answerable question is worth 0.10.
 
@@ -101,5 +103,5 @@ parking-lot/          deferred ideas and ready-to-use extras (e.g. the CI workfl
 - [x] Day 4: baseline RAG with citations
 - [x] Days 5–7: evaluation suite
 - [x] Days 8–9: hybrid search and reranking
-- [ ] Days 10–11: API ✅, guardrails, tracing
+- [x] Days 10–11: API, guardrails, tracing
 - [ ] Days 12–14: deploy, demo (CI ✅ done early)

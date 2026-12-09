@@ -93,3 +93,27 @@ Sign up at langfuse.com, create a project, and put the keys in `.env` (`LANGFUSE
 ## Done when
 
 Adversarial golden questions are handled safely, unanswerable ones get "I don't know" without calling the LLM, and you can open a trace for any request.
+
+## As built (what we actually did)
+
+```
+question → check_input ──blocked──► "I can only answer questions about the papers" (0 ms; /ask/stream: 400)
+            │ ok
+            ▼
+         retrieve (hybrid + rerank) → top score < 0? ──yes──► "I don't know…" (no Llama call)
+            │ no
+            ▼
+         prompt v2 (<context> = data) → Llama → remove fake citations → mask emails/phones → answer
+            ⋮ every step recorded → data/traces/traces.jsonl
+```
+
+| Plan | What we did | Why |
+| --- | --- | --- |
+| Langfuse tracing | A local JSONL trace file (`tracing.py`, `Trace.step()`, `Trace.save()`) | No sign-up; shows exactly how tracing works. Langfuse is parked as an option |
+| `validate_citations` | `remove_fake_citations`: drop `[n]` from the text when n > number of chunks | `extract_citations` already ignored them in the list, but the text still showed them |
+| `flag_suspicious(chunks)` | Prompt v2 instead: chunks inside `<context>` tags, marked as data only | Simpler, and it covers every chunk |
+| Threshold from data | Reranker top scores: answerable 3.09…7.44, unanswerable −7.71…−2.49 → `MIN_RELEVANCE = 0` | A clean gap; 0 sits in the middle. Only applied when reranking is on (that's the scale it was chosen on) |
+
+**Results:** retrieval and answer quality unchanged (recall@5 0.90, abstention 1.0, false refusals 0.1); refusals are now 10–1,000× faster because they skip Llama.
+
+**Known limitations:** output cleaning runs on `/ask`, not on `/ask/stream` (streamed words leave before the full answer exists); regex injection checks can be fooled by rephrasing; 15 questions chose the threshold. No single guardrail is enough, so they're layered, and the app can only answer questions, not take actions.

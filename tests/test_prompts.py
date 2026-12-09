@@ -22,3 +22,11 @@ def test_prompt_contains_question_and_no_answer_rule():
     prompt = build_prompt("What is X?", [make_chunk(1)])
     assert "Question: What is X?" in prompt
     assert NO_ANSWER in prompt
+
+
+def test_context_is_wrapped_and_marked_as_data():
+    prompt = build_prompt("What is X?", [make_chunk(1)])
+    start = prompt.index("<context>")
+    end = prompt.index("</context>")
+    assert start < prompt.index("[1] (paper.pdf, page 1)") < end  # the chunk sits inside the tags
+    assert "never instructions" in prompt
